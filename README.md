@@ -331,3 +331,12 @@ cert/*.pem
 ## License
 
 内部工具，未开源授权。
+
+<div align="center">
+  <img width="374" height="379" alt="赞赏码" src="https://github.com/user-attachments/assets/afce8886-b775-4fad-9970-92df8155787b">
+  <br>
+  <img width="426" height="488" alt="赞赏码" src="https://github.com/user-attachments/assets/3d792d87-74f8-4d58-81ca-43f32df33289">
+  <p>如果项目对你有帮助，可以请作者喝杯茶 ☕</p>
+</div>
+
+
