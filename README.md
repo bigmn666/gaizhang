@@ -57,13 +57,13 @@
 ]
 ```
 
-| 字段          | 说明                           |
-| ----------- | ---------------------------- |
-| `isQifeng`  | `true` 表示骑缝章，后端按页数自动切分       |
-| `page`      | 页码，从 1 开始（骑缝章不需要）            |
-| `imgUrl`    | 图片路径（相对脚本目录）或 `data:` base64 |
-| `x/y/w/h`   | 印章矩形；骑缝章的 `w` 是**整章**宽度      |
-| `withBadge` | 是否在该章旁绘制电子签章信息框              |
+| 字段 | 说明 |
+|---|---|
+| `isQifeng` | `true` 表示骑缝章，后端按页数自动切分 |
+| `page` | 页码，从 1 开始（骑缝章不需要） |
+| `imgUrl` | 图片路径（相对脚本目录）或 `data:` base64 |
+| `x/y/w/h` | 印章矩形；骑缝章的 `w` 是**整章**宽度 |
+| `withBadge` | 是否在该章旁绘制电子签章信息框 |
 
 ---
 
@@ -85,6 +85,7 @@ gaizang2/
 │   └── zhisheng.pfx              # 签名证书（不提交到仓库）
 ├── pdf_stamp.py                  # 贴章脚本
 ├── pdf_sign_pades.py             # 数字签名脚本
+├── requirements.txt              # Python 依赖清单
 ├── venv/                         # Python 虚拟环境（不提交到仓库）
 ├── tmp/                          # 临时文件（运行时生成）
 └── public_out/                   # 最终 PDF（运行时生成）
@@ -94,56 +95,104 @@ gaizang2/
 
 ## 环境要求
 
-| 组件          | 版本     | 说明                                    |
-| ----------- | ------ | ------------------------------------- |
-| Nginx       | 任意     | 宝塔面板即可                                |
-| PHP         | 8.0+   | 需要 `shell_exec` 未被禁用                  |
-| Python      | 3.10+  | 用于贴章和签名                               |
-| PyMuPDF     | ≥ 1.24 | 注意 1.24 起 `insert_image` 没有 `clip` 参数 |
-| pyHanko     | ≥ 0.25 | 数字签名                                  |
-| LibreOffice | 任意较新版本 | Word 转换                               |
-| 中文字体        | 必需     | 否则转换出的 PDF 中文变方框                      |
+| 组件 | 版本 | 用途 | 缺失后的现象 |
+|---|---|---|---|
+| Nginx | 任意 | Web 服务 | — |
+| PHP | 8.0+ | 接口层 | — |
+| `shell_exec` | 未禁用 | 调用 Python 脚本 | 点盖章直接失败 |
+| Python | 3.10+ | 贴章、签名 | — |
+| `python3-venv` / `python3-pip` | — | 创建虚拟环境 | `python3 -m venv` 报 `ensurepip is not available` |
+| PyMuPDF | ≥ 1.24 | PDF 贴章、切分 | `ModuleNotFoundError: fitz` |
+| pyHanko | ≥ 0.25 | PAdES 数字签名 | `ModuleNotFoundError: pyhanko` |
+| cryptography | 最新 | 读取 pfx 证书 | 签名时报证书加载失败 |
+| **LibreOffice（soffice）** | 较新版本 | **Word → PDF** | 上传 docx 报“Word转PDF失败” |
+| **中文字体**（wqy / Noto CJK） | — | **保证转换后中文正常** | 转出的 PDF 中文变方框/乱码 |
+| fontconfig | — | 字体索引（`fc-list`） | 字体装了也不生效 |
+| OpenSSL | — | 生成 pfx 证书 | — |
+
+> 划重点：**LibreOffice 和 中文字体是 Word 转换的硬性前提**，只装 PHP / Python 依赖，docx 上传一定失败或乱码。三样一起装：`soffice` + `fontconfig` + 中文字体包。
 
 ---
 
 ## 部署步骤
 
-### 1. 安装系统依赖
+### 1. 安装系统依赖（LibreOffice + 中文字体 + venv）
 
-Debian / Ubuntu：
+**Debian / Ubuntu**
 
 ```bash
 apt update
-apt install -y libreoffice-writer fontconfig fonts-wqy-microhei fonts-noto-cjk
+apt install -y libreoffice-writer fontconfig fonts-wqy-microhei fonts-noto-cjk \
+               python3-venv python3-pip openssl
 ```
 
-CentOS / Rocky / Alma：
+**CentOS / Rocky / Alma**
 
 ```bash
-yum install -y libreoffice libreoffice-writer libreoffice-headless wqy-microhei-fonts
+yum install -y libreoffice libreoffice-writer libreoffice-headless \
+               wqy-microhei-fonts google-noto-sans-cjk-ttc-fonts \
+               python3 python3-pip openssl
 ```
 
-验证：
+说明：
+
+- `libreoffice-writer`：提供 `soffice` 命令，`api/convert-docx-to-pdf.php` 靠它转换 Word；
+- `fonts-wqy-microhei` / `fonts-noto-cjk`：中文字体，**不装的话转换出来的 PDF 里中文会变成方框**；
+- `fontconfig`：字体索引服务，装完字体后 `fc-list` 才能查到；
+- `python3-venv`：Debian 系默认不带，缺了 `python3 -m venv venv` 会失败。
+
+验证（三条都要通过）：
 
 ```bash
-soffice --version
-fc-list :lang=zh | wc -l   # 应大于 0
+soffice --version          # 输出 LibreOffice 版本号
+fc-list :lang=zh | wc -l   # 大于 0，说明中文字体已生效
+python3 -m venv --help >/dev/null && echo "venv OK"
 ```
 
-### 2. 创建 Python 虚拟环境
+### 2. 创建 Python 虚拟环境并安装依赖
 
 ```bash
 cd /www/wwwroot/你的站点目录
+
+# 创建虚拟环境
 python3 -m venv venv
-venv/bin/pip install --upgrade pip
-venv/bin/pip install pymupdf pyhanko cryptography
+
+# 升级 pip（国内服务器建议加清华镜像，否则可能很慢）
+venv/bin/pip install --upgrade pip -i https://pypi.tuna.tsinghua.edu.cn/simple
+
+# 安装依赖
+venv/bin/pip install pymupdf pyhanko cryptography \
+  -i https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+建议在仓库里放一个 `requirements.txt`，方便换服务器时一条命令装好：
+
+```txt
+pymupdf>=1.24
+pyhanko>=0.25
+cryptography
+```
+
+之后部署只需要：
+
+```bash
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
 验证：
 
 ```bash
-venv/bin/python3 -c "import fitz, pyhanko; print(fitz.__doc__, pyhanko.__version__)"
+venv/bin/python3 -c "import fitz, pyhanko, cryptography; print('依赖OK', pyhanko.__version__)"
 ```
+
+常见报错：
+
+| 报错 | 原因 | 解决 |
+|---|---|---|
+| `ensurepip is not available` | 没装 `python3-venv` | `apt install -y python3-venv` |
+| `No module named fitz` | 装到了系统 Python，不是 venv | 用 `venv/bin/pip` 安装 |
+| `ImportError: DSA is deprecated` 警告 | cryptography 版本提示 | 仅警告，可忽略 |
 
 ### 3. 生成签名证书
 
@@ -191,11 +240,11 @@ chmod 600 cert/zhisheng.pfx
 
 ### 6. 修改配置项
 
-| 文件             | 位置            | 说明        |
-| -------------- | ------------- | --------- |
-| `index.php`    | `$accounts`   | 登录账号密码    |
-| `sign_api.php` | `$pfx_pwd`    | 证书密码      |
-| `sign_api.php` | `$webRoot`    | 站点访问地址    |
+| 文件 | 位置 | 说明 |
+|---|---|---|
+| `index.php` | `$accounts` | 登录账号密码 |
+| `sign_api.php` | `$pfx_pwd` | 证书密码 |
+| `sign_api.php` | `$webRoot` | 站点访问地址 |
 | `pdf_stamp.py` | `SIGNER_NAME` | 签章框显示的公司名 |
 
 ### 7. 定时清理（可选但建议）
