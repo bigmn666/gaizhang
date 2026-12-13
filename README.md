@@ -57,13 +57,13 @@
 ]
 ```
 
-| 字段 | 说明 |
-|---|---|
-| `isQifeng` | `true` 表示骑缝章，后端按页数自动切分 |
-| `page` | 页码，从 1 开始（骑缝章不需要） |
-| `imgUrl` | 图片路径（相对脚本目录）或 `data:` base64 |
-| `x/y/w/h` | 印章矩形；骑缝章的 `w` 是**整章**宽度 |
-| `withBadge` | 是否在该章旁绘制电子签章信息框 |
+| 字段          | 说明                           |
+| ----------- | ---------------------------- |
+| `isQifeng`  | `true` 表示骑缝章，后端按页数自动切分       |
+| `page`      | 页码，从 1 开始（骑缝章不需要）            |
+| `imgUrl`    | 图片路径（相对脚本目录）或 `data:` base64 |
+| `x/y/w/h`   | 印章矩形；骑缝章的 `w` 是**整章**宽度      |
+| `withBadge` | 是否在该章旁绘制电子签章信息框              |
 
 ---
 
@@ -95,20 +95,20 @@ gaizang2/
 
 ## 环境要求
 
-| 组件 | 版本 | 用途 | 缺失后的现象 |
-|---|---|---|---|
-| Nginx | 任意 | Web 服务 | — |
-| PHP | 8.0+ | 接口层 | — |
-| `shell_exec` | 未禁用 | 调用 Python 脚本 | 点盖章直接失败 |
-| Python | 3.10+ | 贴章、签名 | — |
-| `python3-venv` / `python3-pip` | — | 创建虚拟环境 | `python3 -m venv` 报 `ensurepip is not available` |
-| PyMuPDF | ≥ 1.24 | PDF 贴章、切分 | `ModuleNotFoundError: fitz` |
-| pyHanko | ≥ 0.25 | PAdES 数字签名 | `ModuleNotFoundError: pyhanko` |
-| cryptography | 最新 | 读取 pfx 证书 | 签名时报证书加载失败 |
-| **LibreOffice（soffice）** | 较新版本 | **Word → PDF** | 上传 docx 报“Word转PDF失败” |
-| **中文字体**（wqy / Noto CJK） | — | **保证转换后中文正常** | 转出的 PDF 中文变方框/乱码 |
-| fontconfig | — | 字体索引（`fc-list`） | 字体装了也不生效 |
-| OpenSSL | — | 生成 pfx 证书 | — |
+| 组件                             | 版本     | 用途              | 缺失后的现象                                           |
+| ------------------------------ | ------ | --------------- | ------------------------------------------------ |
+| Nginx                          | 任意     | Web 服务          | —                                                |
+| PHP                            | 8.0+   | 接口层             | —                                                |
+| `shell_exec`                   | 未禁用    | 调用 Python 脚本    | 点盖章直接失败                                          |
+| Python                         | 3.10+  | 贴章、签名           | —                                                |
+| `python3-venv` / `python3-pip` | —      | 创建虚拟环境          | `python3 -m venv` 报 `ensurepip is not available` |
+| PyMuPDF                        | ≥ 1.24 | PDF 贴章、切分       | `ModuleNotFoundError: fitz`                      |
+| pyHanko                        | ≥ 0.25 | PAdES 数字签名      | `ModuleNotFoundError: pyhanko`                   |
+| cryptography                   | 最新     | 读取 pfx 证书       | 签名时报证书加载失败                                       |
+| **LibreOffice（soffice）**       | 较新版本   | **Word → PDF**  | 上传 docx 报“Word转PDF失败”                            |
+| **中文字体**（wqy / Noto CJK）       | —      | **保证转换后中文正常**   | 转出的 PDF 中文变方框/乱码                                 |
+| fontconfig                     | —      | 字体索引（`fc-list`） | 字体装了也不生效                                         |
+| OpenSSL                        | —      | 生成 pfx 证书       | —                                                |
 
 > 划重点：**LibreOffice 和 中文字体是 Word 转换的硬性前提**，只装 PHP / Python 依赖，docx 上传一定失败或乱码。三样一起装：`soffice` + `fontconfig` + 中文字体包。
 
@@ -188,11 +188,11 @@ venv/bin/python3 -c "import fitz, pyhanko, cryptography; print('依赖OK', pyhan
 
 常见报错：
 
-| 报错 | 原因 | 解决 |
-|---|---|---|
-| `ensurepip is not available` | 没装 `python3-venv` | `apt install -y python3-venv` |
-| `No module named fitz` | 装到了系统 Python，不是 venv | 用 `venv/bin/pip` 安装 |
-| `ImportError: DSA is deprecated` 警告 | cryptography 版本提示 | 仅警告，可忽略 |
+| 报错                                  | 原因                   | 解决                            |
+| ----------------------------------- | -------------------- | ----------------------------- |
+| `ensurepip is not available`        | 没装 `python3-venv`    | `apt install -y python3-venv` |
+| `No module named fitz`              | 装到了系统 Python，不是 venv | 用 `venv/bin/pip` 安装           |
+| `ImportError: DSA is deprecated` 警告 | cryptography 版本提示    | 仅警告，可忽略                       |
 
 ### 3. 生成签名证书
 
@@ -240,12 +240,27 @@ chmod 600 cert/zhisheng.pfx
 
 ### 6. 修改配置项
 
-| 文件 | 位置 | 说明 |
-|---|---|---|
-| `index.php` | `$accounts` | 登录账号密码 |
-| `sign_api.php` | `$pfx_pwd` | 证书密码 |
-| `sign_api.php` | `$webRoot` | 站点访问地址 |
-| `pdf_stamp.py` | `SIGNER_NAME` | 签章框显示的公司名 |
+| 文件             | 位置             | 说明                 |
+| -------------- | -------------- | ------------------ |
+| `index.php`    | `$accounts`    | 登录账号密码（部署时务必修改示例值） |
+| `sign_api.php` | 环境变量 `PFX_PWD` | 证书密码，**不要写死在代码里**  |
+| `pdf_stamp.py` | `SIGNER_NAME`  | 签章框显示的公司名          |
+
+证书密码两种配置方式（任选其一）：
+
+```bash
+# 方式一：PHP-FPM 环境变量
+# 宝塔 → 网站 → 设置 → 配置修改，或在 php-fpm.conf 中：
+# env[PFX_PWD] = 你的证书密码
+```
+
+```php
+// 方式二：站点根目录之外的配置文件
+// /www/wwwroot/gaizhang_config.php
+<?php return ['pfx_pwd' => '你的证书密码'];
+```
+
+两者都没有配置时，`sign_api.php` 会直接返回“未配置证书密码”，不会用默认值继续执行。
 
 ### 7. 定时清理（可选但建议）
 
@@ -331,6 +346,7 @@ cert/*.pem
 ## License
 
 内部工具，未开源授权。
+
 
 <div align="center">
   <img width="374" height="379" alt="赞赏码" src="https://github.com/user-attachments/assets/afce8886-b775-4fad-9970-92df8155787b">
